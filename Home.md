@@ -1,1 +1,21 @@
-Welcome to the cb2 wiki!
+Welcome to the CB2 wiki!
+------------------------
+
+Getting Started
+---------------
+
+### Installation
+
+See the [Readme.md](https://github.com/lil-lab/cb2/blob/main/README.md) file for instructions on installing dependencies and launching the server.
+
+
+### Using CB2 Scenarios.
+
+If you'd like to place players in a custom map or a pre-arranged scenario, see the [Scenario Workflow](scenario-workflow.md) page. 
+
+
+### CB2 Administration URLs.
+
+CB2 provides a number of URLs for accessing game data. This can be useful to monitor a live experiment, or to retrieve data aftewards. You can monitor server bandwidth, active games, and see replays of past games. See [CB2 Endpoints](cb2-url-endpoints.md) for more information.
+
+
