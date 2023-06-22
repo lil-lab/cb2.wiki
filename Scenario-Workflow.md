@@ -11,6 +11,7 @@
   - [Changing who’s turn it is](#changing-whos-turn-it-is)
   - [Editing the map](#editing-the-map)
   - [Removing Cards](#removing-cards)
+  - [Defining Custom Goal Cards.](#defining-custom-goal-cards)
   - [Resizing the Map](#resizing-the-map)
 - [Scenario Scripting](#scenario-scripting)
 
@@ -110,6 +111,19 @@ There is no undo button, so save frequently and create copies of your files. The
 ## Removing Cards
 
 Select 0 in the card editor pane to delete cards -- then click on cards you'd like to remove.
+
+## Defining Custom Goal Cards.
+
+New: In the card creation tool panel, there's a row with options "N" and "G".
+This lets you select between normal and goal cards. If any cards on a map are
+goal cards, then the scenario's normal set-making rules will be replaced with a
+new set of rules: To simply select all goal cards (and no non-goal cards). This
+will cause the score to increase, and then the scenario will wait for any
+monitoring script to detect the score and load a new scenario.
+
+Deleting a goal card is similar to deleting a normal card.
+
+![alt_text](images/goal_cards.png "Goal card tool pane")
 
 ## Resizing the Map
 
