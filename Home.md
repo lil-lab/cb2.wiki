@@ -21,3 +21,8 @@ CB2 provides a number of URLs for accessing game data. This can be useful to mon
 ### Creating and using CB2 Agents.
 
 CB2 provides a number of example agents that can be used to play the game. These agents can be used as a starting point for creating your own agents. See [CB2 Agents](Cb2-Agents.md) for more information.
+
+### Editing the state machine.
+
+The state machine is located in server/state.py. We provide examples of
+changing CB2 rules by modifying the state machine in [Editing the State Machine](Editing-State-Machine.md).
