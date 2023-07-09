@@ -9,7 +9,7 @@ Editing the State Machine
 
 ## Modifying turn durations, score rewards, time limits, etc.
 
-These can all be modified quite easily by changing the constants in `server/state_utils.py`:
+These can all be modified quite easily by changing the constants in `src/cb2game/server/state_utils.py`:
 
 ```
 
@@ -107,7 +107,7 @@ Then, we modified State's `update()` function to accumulate feedback messages fo
 
 ### Changing Set Completion Criteria.
 
-Set completion criteria are defined in a utility class called `MapProvider`. The MapProvider is used for map generation, card state tracking, card generation, and set completion criteria. The function which determines when a valid set has been collected is called `selected_valid_set()` and is located [here](https://github.com/lil-lab/cb2/blob/main/server/map_provider.py#L1220). You can modify it and accompanying function `selected_cards_collide()` [here](https://github.com/lil-lab/cb2/blob/main/server/map_provider.py#L1197) to change the set completion criteria.
+Set completion criteria are defined in a utility class called `MapProvider`. The MapProvider is used for map generation, card state tracking, card generation, and set completion criteria. The function which determines when a valid set has been collected is called `selected_valid_set()` and is located [here](https://github.com/lil-lab/cb2/tree/main/src/cb2game/server/map_provider.py#L1220). You can modify it and accompanying function `selected_cards_collide()` [here](https://github.com/lil-lab/cb2/tree/main/src/cb2game/map_provider.py#L1197) to change the set completion criteria.
 
 ```
     def selected_cards_collide(self):

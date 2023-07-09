@@ -58,7 +58,7 @@ In order to create a scenario, we start a random CB2 game and use the in-game UI
 
 # Modifying Scenarios (Scenario File Format)
 
-The scenario file format is a JSON file, with its schema defined by the [Scenario](https://github.com/lil-lab/cb2/blob/main/server/messages/scenario.py#L18) dataclass.
+The scenario file format is a JSON file, with its schema defined by the [Scenario](https://github.com/lil-lab/cb2/tree/main/src/cb2game/server/messages/scenario.py#L18) dataclass.
 
 ## Adding more moves
 
@@ -93,7 +93,7 @@ From the repository, with the virtual env enabled, run the map editor with:
 
 
 ```
-python3 -m server.map_tools.map_editor
+python3 -m cb2game.server.map_tools.map_editor
 ```
 
 
@@ -132,9 +132,9 @@ To shrink the board, change “rows” and “cols” vals in the “map” sect
 
 # Scenario Scripting
 
-The API is defined in `py_client/game_endpoint.py` [here](https://github.com/lil-lab/cb2/blob/main/py_client/game_endpoint.py). In particular, take note of classes `GameEndpoint` and `Action`
+The API is defined in `src/cb2game/pyclient/game_endpoint.py` [here](https://github.com/lil-lab/cb2/tree/main/src/cb2game/pyclient/game_endpoint.py). In particular, take note of classes `GameEndpoint` and `Action`
 
-If you are writing a script to control scenarios, I recommend you check out the scenario_monitor demo utility [here](https://github.com/lil-lab/cb2/blob/main/py_client/demos/scenario_monitor.py). Your code will likely be similar, in particular, the code to actually connect to a CB2 server:
+If you are writing a script to control scenarios, I recommend you check out the scenario_monitor demo utility [here](https://github.com/lil-lab/cb2/tree/main/src/cb2game/pyclient/demos/scenario_monitor.py). Your code will likely be similar, in particular, the code to actually connect to a CB2 server:
 
 
 ```
@@ -166,8 +166,7 @@ def main(host, scenario_id="", render=False, lobby="scenario-lobby", scenario_fi
 ```
 
 
-There’s also a special [load scenario Action](https://github.com/lil-lab/cb2/blob/main/py_client/game_endpoint.py#L144) to upload a scenario JSON file. Here’s how it’s used in scenario_monitor.py:
-
+There’s also a special [load scenario Action](https://github.com/lil-lab/cb2/tree/main/src/cb2game/pyclient/game_endpoint.py#L144) to upload a scenario JSON file. Here’s how it’s used in scenario_monitor.py:
 
 ```
             if self.scenario_data:

@@ -30,19 +30,19 @@ location for the database by modifying the `data_prefix` field in the config
 When starting a CB2 server, it prints out the location of the database. For example, the `Database path` line here:
 
 ```
-❯ python3 -m server.main --config_filepath="server/config/local-covers-config.yaml"
+❯ python3 -m cb2game.server.main --config_filepath="server/config/local-covers-config.yaml"
 [2023-06-30 12:08:36,951] root INFO [main:main:1391] Config file parsed.
 [2023-06-30 12:08:36,952] root INFO [main:main:1392] data prefix:
-[2023-06-30 12:08:36,952] root INFO [main:main:1393] Log directory: /Users/sharf/Library/Application Support/cb2-game-dev/game_records
-[2023-06-30 12:08:36,952] root INFO [main:main:1394] Assets directory: /Users/sharf/Library/Application Support/cb2-game-dev/assets
-[2023-06-30 12:08:36,952] root INFO [main:main:1395] Database path: /Users/sharf/Library/Application Support/cb2-game-dev/game_data.db
+[2023-06-30 12:08:36,952] root INFO [main:main:1393] Log directory: /Users/username/Library/Application Support/cb2-game-dev/game_records
+[2023-06-30 12:08:36,952] root INFO [main:main:1394] Assets directory: /Users/username/Library/Application Support/cb2-game-dev/assets
+[2023-06-30 12:08:36,952] root INFO [main:main:1395] Database path: /Users/username/Library/Application Support/cb2-game-dev/game_data.db
 ```
 
 You can also find the location of the database by invoking the provided `db_location` script:
 
 ```
-❯ python3 -m db_location --config_filepath="server/config/local-covers-config.yaml"
-Database path: /Users/sharf/Library/Application Support/cb2-game-dev/game_data.db
+❯ python3 -m cb2game.server.db_location --config_filepath="server/config/local-covers-config.yaml"
+Database path: /Users/username/Library/Application Support/cb2-game-dev/game_data.db
 ```
 
 # Downloading CB2 data from the server.
@@ -59,34 +59,36 @@ the config file before using it locally (see next section) so that it points to 
 
 Most CB2 utilities work with config files instead of taking a filepath to the
 database directly. The config file contains the path to the database, as well as
-other server configuration. Over time, more and more CB2 utilities are
-being modified to use the default CB2 data location if no config file is
-provided. However, some of them may still require it. To get the default CB2
-database location, you can run the above `db_location` script without any
-parameters:
+other server configuration. To create a config file for downloaded data, you can
+start with:
 
 ```
-❯ cd projects/cb2-game-dev
-❯ . ./venv/bin/activate
-❯ python3 -m db_location
-WARNING:__main__:No config was provided. Using default database located at: /Users/sharf/Library/Application Support/cb2-game-dev/game_data.db
-Database path: /Users/sharf/Library/Application Support/cb2-game-dev/game_data.db
+❯ python3 -m cb2game.server.generate_config --all_defaults
 ```
 
-If you want to use a different location, or a tool does not work if a server
-config file isn't provided, you can use your own config file or download the
-config file from the server.  Here's an example of a minimal config file that
-just points to a database:
-
-config.yaml
+This will create a config file named default.yaml in the current directory. You then want to modify the line:
 ```
-data_prefix: "/absolute/path/to/cb2-game-dev"
+data_prefix: ''
 ```
 
-Though having the original config can be desirable. For example, when running
-Eval, using the original server config can be useful for reproducibility of eval
-results. If you do download the config file from the server, you'll need to
-modify `data_prefix` to point to the local database.
+To instead point to the *directory* containing the database. For example, if you
+downloaded the database to `/Users/username/Downloads/cb2-data/game_data.db`, you would modify
+the line to:
+
+```
+data_prefix: '/Users/username/Downloads/cb2-data'
+```
+
+If you didn't save the database as `game_data.db`, you should also modify the `database_path_suffix` field to point to the correct file. For example, if you saved the database as `mydb.db`, you would modify the line to:
+
+```
+database_path_suffix: 'mydb.db'
+```
+
+Though having the original config can be desirable to creating your own. For
+example, when running Eval, using the original server config can be useful for
+reproducibility of eval results. If you do download the config file from the
+server, you'll need to modify `data_prefix` to point to the local database.
 
 
 # Manually browsing the data.
@@ -123,7 +125,7 @@ If you still want to use JSON, we released our dataset in both sqlite and JSON
 easily convert from our DB format to JSON using the `db_to_json.py` script:
 
 ```
-python3 -m server.db_tools.db_to_json path/to/cb2-data-base/human_human/game_data.db OUTPUT.json  --pretty=True
+python3 -m cb2game.server.db_tools.db_to_json path/to/cb2-data-base/human_human/game_data.db OUTPUT.json  --pretty=True
 ```
 
 You can optionally enable pretty printing (`--pretty=True`)
@@ -132,7 +134,7 @@ Since the JSON format takes up so much space, you might want to filter games
 before exporting to JSON, via:
 
 ```
-python3 -m server.db_tools.filter_db_games path/to/cb2-data-base/human_human/game path/to/game_ids_to_keep.txt
+python3 -m cb2game.server.db_tools.filter_db_games path/to/cb2-data-base/human_human/game path/to/game_ids_to_keep.txt
 ```
 
 Where `game_ids_to_keep` is a text file that contains a comma-separated list of
@@ -140,7 +142,7 @@ game IDs to keep in the database. Note that this makes destructive changes to
 the Sqlite database, so you should make a copy of the database before running
 this script.
 
-For more on the JSON format, see `server/db_tools/db_to_json.py`. The JSON
+For more on the JSON format, see `src/cb2game/server/db_tools/db_to_json.py`. The JSON
 format is nearly identical to the Sqlite schema, which is described below.
 
 # Writing Software to access the database.
@@ -149,7 +151,7 @@ In order to make use of the CB2 database, you need to connect to it. First, you
 need the filepath to the database. Then, connect to it with:
 
 ```
-from server.schemas import base
+from cb2game.server.schemas import base
 
 base.SetDatabase(config)
 base.ConnectDatabase()
@@ -157,7 +159,7 @@ base.ConnectDatabase()
 
 ## Sqlite Database Schema
 
-The database schema is documented in depth in `server/schemas/game.py` and `server/schemas/events.py`.
+The database schema is documented in depth in `src/cb2game/server/schemas/game.py` and `src/cb2game/server/schemas/events.py`.
 
 In particular, Each `Game` is recorded as a series of `Event`s. The Event schema looks like:
 
@@ -205,8 +207,8 @@ class Event(BaseModel):
     # import and use to parse data. We use mashumaro for parsing. Example for a
     # map update event:
     #
-    #  from server.schemas.event import Event, EventType
-    #  from server.messages.map_update import MapUpdate
+    #  from cb2game.server.schemas.event import Event, EventType
+    #  from cb2game.server.messages.map_update import MapUpdate
     #  # Some peewee query.
     #  map_event = Event.select().where(type=EventType.MAP_UPDATE, ...).get()
     #  map_update = MapUpdate.from_json(map_event.data)
@@ -251,7 +253,7 @@ class EventType(IntEnum):
 ```
 
 In the [source
-code](https://github.com/lil-lab/cb2/blob/main/server/schemas/event.py#L38),
+code](https://github.com/lil-lab/cb2/blob/main/src/cb2game/server/schemas/event.py#L38),
 each type of this Enum is heavily documented, with instructions on how to decode
 the `Event.data` field for each event type. As an example, let's look at some
 common message types:
@@ -273,7 +275,7 @@ INSTRUCTION_SENT event.
 
 Only INSTRUCTION_SENT contains data about the instruction. This data is stored
 in the `Event.data` field, and is a JSON-parseable string in the format of the
-`Objective` dataclass in [`server/messages/objective.py`](https://github.com/lil-lab/cb2/blob/main/server/messages/objective.py).
+`Objective` dataclass in [`src/cb2game/server/messages/objective.py`](https://github.com/lil-lab/cb2/blob/main/src/cb2game/server/messages/objective.py).
 
 To decode the instruction data, you can use the `Objective.from_json("...")` method.
 
@@ -283,9 +285,9 @@ instruction-related event.
 
 Example:
 ```
-    from server.schemas.event import Event, EventType
-    from server.schemas.game import Game
-    from server.messages.objective import ObjectiveMessage
+    from cb2game.server.schemas.event import Event, EventType
+    from cb2game.server.schemas.game import Game
+    from cb2game.server.messages.objective import ObjectiveMessage
 
     # Select all games.
     games = Game.select()
@@ -303,7 +305,7 @@ Example:
 
 Actions record movements made by the leader and the follower. Actions are marked with an event type of `ACTION`  The action
 dataclass is relatively straightforward. It's located in
-[`server/messages/action.py`](https://github.com/lil-lab/cb2/blob/main/server/messages/action.py#L71).
+[`src/cb2game/server/messages/action.py`](https://github.com/lil-lab/cb2/blob/main/src/cb2game/server/messages/action.py#L71).
 Like with instructions, the `Action` dataclass contains a
 `Action.from_json("...")` method for decoding the `Event.data` field.  Events
 containing actions also make use of the position_before and
@@ -311,7 +313,7 @@ orientation_before fields of the Event record. The `displacement` field of the `
 keeps track of the hexagonal displacement of each move. For more on how
 hexagonal coordinates are handled in CB2, see the server-side implementation of
 `HecsCoord` in
-[`server/hex.py`](https://github.com/lil-lab/cb2/blob/main/server/hex.py#L23). You can also learn more about the Hexagon efficient coordinate system [here](https://en.wikipedia.org/wiki/Hexagonal_Efficient_Coordinate_System).
+[`src/cb2game/server/hex.py`](https://github.com/lil-lab/cb2/blob/main/src/cb2game/server/hex.py#L23). You can also learn more about the Hexagon efficient coordinate system [here](https://en.wikipedia.org/wiki/Hexagonal_Efficient_Coordinate_System).
 
 ## Map Updates
 
@@ -319,7 +321,7 @@ Map updates are broadcast whenever the game changes. While a normal CB2 game
 only ever has 1 static map, the map can be changed in custom
 [Scenarios](Scenario-Workflow.md) by an attached monitoring script.
 
-Map updates are marked with an event type of `MAP_UPDATE`. The `MapUpdate` dataclass is located in [`server/messages/map_update.py`](https://github.com/lil-lab/cb2/blob/main/server/messages/map_update.py#L83)
+Map updates are marked with an event type of `MAP_UPDATE`. The `MapUpdate` dataclass is located in [`src/cb2game/server/messages/map_update.py`](https://github.com/lil-lab/cb2/blob/main/src/cb2game/server/messages/map_update.py#L83)
 
 To decode a map update, pass the Event.data field to `MapUpdate.from_json("...")`. The MapUpdate class looks like:
 
@@ -348,6 +350,6 @@ The map information is stored in a list of `Tile` objects. Metadata from the map
 generation algorithm is stored in `metadata`, and contains a high-level
 description of the overall map structure. This is used, for example, by
 gpt_follower.py to create a text-only description of the map to feed to GPT-3.5
-and GPT-4. This is specifically implemented in `py_client/client_utils.py`, and
+and GPT-4. This is specifically implemented in `src/cb2game/pyclient/client_utils.py`, and
 is very experimental at the moment.
 

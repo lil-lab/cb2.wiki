@@ -2,21 +2,17 @@ Creating and Using CB2 Agents
 -----------------------------
 
 - [Agent Creation Tutorial.](#agent-creation-tutorial)
-  - [Step 1: Subclass the Agent base class.](#step-1-subclass-the-agent-base-class)
+  - [Step 1: Create an agent.](#step-1-create-an-agent)
   - [Step 2: Implement the `choose_action` method](#step-2-implement-the-choose_action-method)
 - [Evaluating your agent.](#evaluating-your-agent)
 - [Using your agent](#using-your-agent)
-  - [Local agent-agent play.](#local-agent-agent-play)
-  - [Playing remotely against other agents or humans.](#playing-remotely-against-other-agents-or-humans)
-- [Using a built-in agent.](#using-a-built-in-agent)
-  - [Running Eval.](#running-eval)
-  - [Running a remote game with a built-in agent.](#running-a-remote-game-with-a-built-in-agent)
-- [Creating a built-in agent.](#creating-a-built-in-agent)
+  - [Connect to a remote game.](#connect-to-a-remote-game)
+  - [Local game between two agents.](#local-game-between-two-agents)
 
 
 # Agent Creation Tutorial.
-In this section, we step through the implementation of
-[SimpleFollower](https://github.com/lil-lab/cb2/blob/main/agents/simple_follower.py#L31).
+In this section, we recreate the implementation of
+[SimpleFollower](https://github.com/lil-lab/cb2/blob/main/src/cb2game/agents/simple_follower.py#L31).
 A SimpleFollower is a follower agent that waits for instructions which are
 comma-separated lists of directions. For example, the following instruction:
 
@@ -29,31 +25,64 @@ keypresses to make. This is a very simple agent, but it's a good starting point
 for understanding how to create an agent. It's also surprisingly useful for unit
 testing and debugging.
 
-## Step 1: Subclass the Agent base class.
+## Step 1: Create an agent.
 
-Create a new file, my_agent.py. Let's start by filling in the boilerplate: 
+Creating an agent is as simple as subclassing the `Agent` base class. We provide
+a script to do this for you, along with filling in some boilerplate code.
+
+To generate a new agent, run the following command:
 
 ```
+python3 -m cb2game.agents.create_agent --agent_name=MyAgent
+```
 
-import cb2.agents.agent
+If a name is not provided on the command line, the script will prompt you to enter an
+agent name. You can always edit this later. Type in a `CamelCaseAgentName`. For
+example, `MyAgent`.  The script will create a new file in the current directory
+called `my_agent.py`. It will also create two new classes called `MyAgent` and
+`MyAgentConfig` inside that file. The `MyAgent` class will be a subclass of the
+`Agent` base class.
 
-class MyAgent(agent.Agent):
-    """A demonstration follower bot."""
+```
+@dataclass
+class MyAgentConfig(object):
+    """Configuration for MyAgent."""
 
-    def choose_action(self, game_state: GameState, action_mask=None) -> Action:
-        """Chooses the next action to take, given a game state."""
-        raise NotImplementedError()
+    # Add configuration fields here.
+    # Then generate the agent config yaml with:
+    # `python3 -m cb2game.agents.generate_config my_agent`
+    pass
 
+
+class MyAgent(Agent):
+    def __init__(self, config: MyAgentConfig):
+        # Initialize your agent here.
+        self.config = config
+
+    # OVERRIDES role
     def role(self) -> Role:
-        """Returns the role of the agent."""
-        return Role.FOLLOWER
+        # This function should be a one-liner.
+        # Return the role of your agent (Role.LEADER or Role.FOLLOWER).
+        raise NotImplementedError("Implement this...")
 
+    # OVERRIDES choose_action
+    def choose_action(self, game_state: GameState, action_mask=None) -> Action:
+        # Choose an action based on the current game state.
+        # Game state is defined here:
+        # https://github.com/lil-lab/cb2/blob/main/src/cb2game/pyclient/game_endpoint.py#L88
+
+        # Agent creation tutorial here:
+        # https://github.com/lil-lab/cb2/wiki/Cb2-Agents
+        raise NotImplementedError("Implement this...")
 ```
 
-Note that we've actually already implemented the `role` method for you. The
-`role` method returns the role of the agent. In this case, we're creating a
-follower agent, so we return `Role.FOLLOWER`. If we were creating a leader
-agent, we would return `Role.LEADER`.
+Let's go ahead and implement the first method, `role`. This method should be a
+one-liner. We're creating a follower agent. So we return `Role.FOLLOWER`.
+
+```
+    def role(self) -> Role:
+        return Role.FOLLOWER
+```
 
 ## Step 2: Implement the `choose_action` method
 
@@ -80,7 +109,7 @@ class GameState(DataClassJSONMixin):
 By the way, the props are actually just cards. We initially planned to support
 more kinds of props, but for now it's just cards, and the datastructure is a bit
 too generic for its own good. You can convert a prop to a card with
-[`Card.FromProp()`](https://github.com/lil-lab/cb2/blob/main/server/card.py). That will give you a more convenient interface.
+[`Card.FromProp()`](https://github.com/lil-lab/cb2/blob/main/src/cb2game/server/card.py). That will give you a more convenient interface.
 
 Anyways, for the SimpleFollower implementation, everything the agent needs to do
 is in the instructions. Let's implement some helper functions. Since these are
@@ -178,136 +207,35 @@ Here's the full implementation of choose_action():
 
 # Evaluating your agent.
 
-Agents plug in seemlessly with our Evaluation framework. Our evaluation script is implemented for built-in agents in eval/run_eval.py. To run it on a custom agent you've created, you need to create a new eval script. But this is very easy.
-
-You just need to import `RunEval` from `eval.run_eval` and pass in your instantiated agent, along with a few other parameters. Here's an example, which you can copy and paste into a file called `eval_my_agent.py`:
+Agents plug in seemlessly with our Evaluation framework. Given your new config file, my_agent.yaml, you can run the following command to evaluate your agent:
 
 ```
-from cb2.eval.run_eval import RunEval, InitPythonLogging
-
-import fire
-
-def main(
-    output_prefix: str = "eval_",
-    server_config: str,
-    limit: int=-1):
-    InitPythonLogging()
-    agent = ... # Instantiate your agent here!
-    RunEval(agent, output_prefix, server_config, limit)
-
-if __name__ == "__main__":
-    fire.Fire(main)
+# Evaluate my_agent.yaml against 10 instructions from the database pointed to by default.yaml.
+python3 -m cb2game.eval.run_eval --agent_config=my_agent.yaml --server_config=default.yaml --limit=10
 ```
 
-You'll need to fill out the `...` with custom code to instantiate your agent. For built-in agents, we use the `CreateAgent` helper function in agents/config.py, which takes in a config file and returns an instantiated agent. You can create your own configuration file.
+Command line parameter `--limit=N` limits eval to N instructions. This is useful
+for quick testing.
 
-In this example, we used [Python Fire](https://github.com/google/python-fire) for
-easily creating a command line interface. This lets you run the script like this:
-
-```
-python -m eval_my_agent --agent_config=agent_config.json --server_config=server_config.json
-```
-
-Where command line arguments directly translate to function parameters of `main()`. To test it out, you might want to run a quick test with limit = 1, so that it only runs one game. This will let you make sure that your agent is working as expected.
-
-When evaluating the simple agent against the released dataset, about 40-50 instructions pass evaluation. This is because there are no instructions of the form that `SimpleFollower` understands, so it always just marks the instruction as done immediately. For about 40-50 instructions in the dataset, this is the right thing to do.
+When evaluating the simple agent against the released dataset, about 40-50
+instructions pass evaluation. This is because there are no instructions of the
+form that `SimpleFollower` understands, so it always just marks the instruction
+as done immediately. For about 40-50 instructions in the dataset, this is the
+right thing to do. For docs on how to use eval with a downloaded dataset, see the
+[CB2 Database](CB2-Database.md) wiki page.
 
 # Using your agent
 
-Once an agent is defined, you can easily integrate it with provided CB2 code, to play either locally against other agents, or remotely against other players (agent or human) on a hosted CB2 server.
+Agents can be used directly from the command line. In each of the examples
+below, we use a `SimpleFollower` bot. You can change this by specifying a
+different agent config file.
 
-As mentioned previously, built-in agents use the `CreateAgent` factory function in agents/config.py, which takes in a config file and returns an instantiated agent. By doing this, it is easy to write command line tools that can operate on different agent types generically. One way to develop an agent is to write the code inside of the CB2 repository, and to integrate it with the factory function in `agents/config.py`. Then, you can use the command line tools to test your agent instead of writing custom scripts as shown in this section. See the "Built-in agents" section for more details. If you develop an agent this way, consider submitting a pull request to have your code committed to the CB2 repository for others to use. We just ask that you write a unit test for your agent in the `agents/test_local_agent_pair.py` file. Even just pairing it with SimpleLeader or SimpleFollower (likely to be mostly useless, but at least proves your bot doesn't crash on startup) is better than nothing.
-
-## Local agent-agent play.
-
-You can have two agents play each other locally by using the `PlayNGames`
-function in `cb2.agents.local_game`. This function takes in two instantiated
-agents (one leader, one follower), and plays multiple games between them. It
-then returns the resulting scores and game durations. All games are logged to
-the local database. For accessing the data, see the [CB2 Database
-Doc](CB2-Database.md).
-
-Here's an example:
-
-```
-import cb2.server.db_utils as db_utils
-from cb2.agents.local_agent_pair import PlayNGames
-
-def main(
-    config_filepath="server/config/local-covers-config.yaml",
-    num_games=10,
-    log_to_db: bool = False,
-    slow_games: bool = False, # Whether to slow down the game for debugging.
-):
-    logging.basicConfig(level=logging.INFO)
-    # Instantiate your pair of agents here.
-    leader_agent = ...
-    follower_agent = ...
-    
-    scores, durations = PlayNGames(config_filepath, leader_agent, follower_agent, num_games, log_to_db, slow_games)
-```
-
-## Playing remotely against other agents or humans.
-
-To make your agent play remotely against other agents or humans, you can use the
-`PlayRemoteGame` function in `cb2.agents.remote_game`. This function takes in an
-instantiated agent, and connects to a remote server, and plays a game. Here's an
-example:
-
-```
-def main(
-    host: str, # Hostname of the server to connect to.
-    render: bool = False, # Whether to show the pygame 2D game visualization.
-    lobby: str = "bot-sandbox",
-    pause_per_turn: float = 0, # seconds.
-    agent_config_filepath: str = "agents/simple_follower.yaml",
-):
-    """Connects to a remote server from the command line and plays a game using the specified agent."""
-    agent = ... # Instantiate your agent here!
-    PlayRemoteGame(
-        host,
-        agent,
-        render,
-        lobby,
-        pause_per_turn,
-    )
-
-if __name__ == "__main__":
-    fire.Fire(main)
-```
-
-# Using a built-in agent.
-
-Built-in agents can be used directly from the command line. In each of the examples below, we use a `SimpleFollower` bot. You can change this by specifying a different agent config file.
-
-## Running Eval.
-
-Built-in agents are created with a configuration file. These are provided in agents/*.yaml. You can run eval on a built-in agent by using the `eval/run_eval.py` command-line script. Here's an example:
-
-```
-python3 -m eval.run_eval --agent_config=agents/simple_follower.yaml --server_config=/path/to/cb2-data-base/config/human_human.yaml
-```
-
-This might take a while. If you want to test that it works, you can run eval on
-a subset of instructions -- Use command line parameter `--limit=N` to limit eval
-to N instructions.
-
-Note that if using the provided dataset, you'll need to modify the included
-config files to point to the correct data directory on your drive. This means
-changing a single line in the config file, e.g.:
-
-```
-    "data_prefix": "/absolute/path/to/cb2-data-base/human_human",
-```
-
-Note that it's the directory containing the database, not the path to the database itself.
-
-## Running a remote game with a built-in agent.
+## Connect to a remote game.
 
 Use the command line:
 
 ```
-python3 -m agents.remote_agent "https://cb2.ai"
+python3 -m cb2game.agents.remote_agent "https://cb2.ai" my_agent.yaml
 ```
 
 Now, navigate to the URL `https://cb2.ai/play?lobby_name=bot-sandbox`. If you
@@ -318,8 +246,10 @@ bot.
 You can also launch a local server, in which case the command is:
 
 ```
-python3 -m agents.remote_agent "http://localhost:8080"
+python3 -m cb2game.agents.remote_agent "http://localhost:8080"
 ```
+
+See the project Readme for more information on how to launch a local server.
 
 By the way, all bots default to the "bot-sandbox" lobby, which is a lobby that
 only allows bots. If you want to play against a human, you'll need to specify a
@@ -327,93 +257,19 @@ different lobby. Please do NOT use our server for this purpose, unless it's in
 the bot-sandbox lobby. Contact the CB2 research team if you're interested in
 deploying a model on our website.
 
-# Creating a built-in agent.
+## Local game between two agents.
 
-If you develop an agent inside of the CB2 repository, then you can integrate it
-with the built-in agent factory methods.
-
-First, create an entry for your bot in `agents.config.AgentType`:
+If you have two agents, you can run a local game between them. This is useful
+for training a model against itself. You can quickly demo this by creating SimpleLeader and SimpleFollower config files:
 
 ```
-class AgentType(Enum):
-    NONE = 0
-    # Follower used for CB2 pilot study.
-    PILOT_FOLLOWER = 1
-    # Experimental follower that uses a text-only interface to OpenAI's GPT API.
-    GPT_FOLLOWER = 2
-    # Simple follower/leader for unit testing and debugging.
-    SIMPLE_FOLLOWER = 3
-    SIMPLE_LEADER = 4
-    # Descriptive text about what your bot does goes here.
-    YOUR_BOT_NAME_HERE = 5
+# Create server config.
+python3 -m cb2game.server.generate_config --all_defaults
 
-    def __str__(self):
-        return self.name
+# Create agent configs.
+python3 -m cb2game.agents.generate_config cb2game.agents.simple_leader
+python3 -m cb2game.agents.generate_config cb2game.agents.simple_follower
 
-    @staticmethod
-    def from_str(s: str):
-        return AgentType[s]
+# Run a local game.
+python3 -m cb2game.agents.local_agent_pair --num_games=10 --config_filepath="default.yaml" --leader_config="simple_leader.yaml" --follower_config="simple_follower.yaml"
 ```
-
-Make sure to leave a comment explaining what your agent does. It's worth it to
-spend a few minutes to write a good description and to choose a good name,
-because others will not have the context you do.
-
-Next, add an entry to the `CreateAgent` function in `agents.config`:
-
-```
-def CreateAgent(config: AgentConfig) -> Agent:
-    agent_type = AgentType.from_str(config.agent_type)
-    if agent_type == AgentType.NONE:
-        return None
-        ...
-    elif agent_type == AgentType.YOUR_BOT_NAME_HERE:
-        return CallToYourBotConstructorHere(...)
-```
-
-Your bot constructor can optionally take in a JSON-serializable dataclass
-config. We define this using the python library Mashumaro, like this:
-
-```
-@dataclass
-class GPTFollowerConfig(DataClassJSONMixin):
-    """Configuration for initializing a GPTFollower agent.
-
-    For help choosing a value for `model`, see:
-        https://platform.openai.com/docs/models/overview
-    To get an API key, see:
-        https://platform.openai.com/account/api-keys
-    """
-
-    gpt_api_key: str
-    queueing_enabled: bool = False
-    model: str = "gpt-3.5-turbo"
-    maximum_tokens: int = (
-        3900  # Model maximum of 4097. Completion consumes some tokens too though.
-    )
-```
-
-You can then add this config to the Agent configuration file (agents/config.py):
-
-```
-@dataclass
-class AgentConfig(DataClassJSONMixin):
-    name: str
-    comment: str
-    # agent_type must be one of the values in enum AgentType.
-    agent_type: str
-
-    gpt_follower_config: Optional[GPTFollowerConfig] = None
-    """Configuration for initializing a GPTFollower agent."""
-    simple_follower_config: Optional[SimpleFollowerConfig] = None
-    """Configuration for initializing a SimpleFollower agent."""
-    # <add your agent-specific-config here, making it optional like the above examples>
-```
-
-Now that you've done this, you can use your agent with the built-in command line
-tools by passing in a YAML or JSON file with the same structure as the main
-agent config definition. We recommend using YAML, as it's a superset of JSON
-that includes comments, so you can just write JSON and add helpful python-style
-comments. If you're submitting a pull request to merge your agent, please submit
-an example config file, like agents/gpt_follower_example.yaml or
-agents/simple_follower.yaml
