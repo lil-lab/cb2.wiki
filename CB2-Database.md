@@ -319,7 +319,7 @@ hexagonal coordinates are handled in CB2, see the server-side implementation of
 
 Map updates are broadcast whenever the game changes. While a normal CB2 game
 only ever has 1 static map, the map can be changed in custom
-[Scenarios](Scenario-Workflow.md) by an attached monitoring script.
+[Scenarios](Scenario-Workflow) by an attached monitoring script.
 
 Map updates are marked with an event type of `MAP_UPDATE`. The `MapUpdate` dataclass is located in [`src/cb2game/server/messages/map_update.py`](https://github.com/lil-lab/cb2/blob/main/src/cb2game/server/messages/map_update.py#L83)
 

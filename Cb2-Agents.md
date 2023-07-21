@@ -222,7 +222,7 @@ instructions pass evaluation. This is because there are no instructions of the
 form that `SimpleFollower` understands, so it always just marks the instruction
 as done immediately. For about 40-50 instructions in the dataset, this is the
 right thing to do. For docs on how to use eval with a downloaded dataset, see the
-[CB2 Database](CB2-Database.md) wiki page.
+[CB2 Database](CB2-Database) wiki page.
 
 # Using your agent
 
